@@ -58,11 +58,21 @@ jobs:
           ls $UE/Engine/Binaries/ThirdParty/ | head -20
           echo "== patch InstalledPlatforms ini =="
           INI=$UE/Engine/Config/BaseEngine.ini
-          grep -q "PlatformName=\"Android\"" $INI || cat >> $INI <<EOF
-          +InstalledPlatformConfigurations=(PlatformName="Android", Configuration="Development", PlatformType="Game", Architecture="Arm64", RequiredFile="Engine/Binaries/Linux/Android/libUnrealEditor-AndroidTargetPlatform.so", ProjectType="Any", bCanBeDisplayed=False)
-          +InstalledPlatformConfigurations=(PlatformName="Android", Configuration="Shipping", PlatformType="Game", Architecture="Arm64", RequiredFile="Engine/Binaries/Linux/Android/libUnrealEditor-AndroidTargetPlatform.so", ProjectType="Any", bCanBeDisplayed=False)
-          +InstalledPlatformConfigurations=(PlatformName="Android", Configuration="DebugGame", PlatformType="Game", Architecture="Arm64", RequiredFile="Engine/Binaries/Linux/Android/libUnrealEditor-AndroidTargetPlatform.so", ProjectType="Any", bCanBeDisplayed=False)
-          EOF
+          if ! grep -q "PlatformName=\"Android\"" $INI; then
+            python3 - "$INI" <<'PYEOF'
+          import sys
+          path=sys.argv[1]
+          lines=open(path).read().splitlines()
+          entries=['+InstalledPlatformConfigurations=(PlatformName="Android", Configuration="%s", PlatformType="Game", Architecture="Arm64", RequiredFile="Engine/Binaries/Linux/Android/libUnrealEditor-AndroidTargetPlatform.so", ProjectType="Any", bCanBeDisplayed=False)' % c for c in ("Development","Shipping","DebugGame")]
+          out=[]
+          for ln in lines:
+              out.append(ln)
+              if ln.strip()=="[InstalledPlatforms]":
+                  out.extend(entries)
+          open(path,"w").write("\n".join(out)+"\n")
+          PYEOF
+          fi
+          grep -A5 "\[InstalledPlatforms\]" $INI
           grep -A2 -B2 Android $INI | head -20
           echo "== JDK21 + Android SDK (UE 5.6.1 pinned) =="
           apt-get update -qq && apt-get install -y -qq wget unzip > /dev/null
@@ -116,11 +126,13 @@ jobs:
       - name: Commit status to build-status branch
         if: always()
         run: |
+          sudo chown -R "$USER" "$GITHUB_WORKSPACE" || true
+          git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
           git config user.name "build-bot"
           git config user.email "build@localhost"
-          rm -rf /tmp/statusrepo && mkdir /tmp/statusrepo && cd /tmp/statusrepo
-          git init -q -b build-status
-          cp "$GITHUB_WORKSPACE/build-result.txt" STATUS.md 2>/dev/null || echo "no result file" > STATUS.md
+          git fetch origin build-status || true
+          git checkout -B build-status origin/build-status 2>/dev/null || git checkout -B build-status
+          cp build-result.txt STATUS.md 2>/dev/null || echo "no result file" > STATUS.md
           git add STATUS.md
-          git commit -qm "android inject build status run ${{ github.run_id }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build-status
+          git commit -m "android inject build status run ${{ github.run_id }}" || true
+          git push -f origin build-status
