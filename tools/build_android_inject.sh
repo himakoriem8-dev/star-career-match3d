@@ -28,7 +28,7 @@ grep -A6 '\[InstalledPlatforms\]' "$INI" || fail "InstalledPlatforms section not
 phase "install-jdk21-sdk-ndk"
 set -e
 apt-get update -qq
-apt-get install -y -qq wget unzip > /dev/null
+apt-get install -y -qq wget unzip curl > /dev/null
 wget -q https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse -O /tmp/jdk.tar.gz
 mkdir -p /opt/jdk21 && tar xzf /tmp/jdk.tar.gz -C /opt/jdk21 --strip-components=1
 export JAVA_HOME=/opt/jdk21 PATH=/opt/jdk21/bin:$PATH
@@ -43,6 +43,10 @@ yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/andro
 set +e
 [ -d /opt/android-sdk/ndk/27.2.12479018 ] || fail "NDK 27.2.12479018 missing after sdkmanager" 14
 df -h /
+
+phase "inject-googlegamesdk"
+UE="$UE" bash /workspace/tools/inject_googlegamesdk.sh \
+  || fail "inject_googlegamesdk.sh failed" 17
 
 phase "buildcookrun-android"
 chown -R ue4 /workspace /opt/android-sdk /opt/jdk21 || true
