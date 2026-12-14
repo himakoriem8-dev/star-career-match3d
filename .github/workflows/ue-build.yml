@@ -1,0 +1,48 @@
+# تجربة بناء Unreal على GitHub Actions المجاني — صفر تكلفة
+# السر المطلوب: GHCR_TOKEN = PAT بصلاحية read:packages فقط (حساب مرتبط بـEpic)
+name: UE Build (free experiment)
+on:
+  workflow_dispatch:
+    inputs:
+      ue_image:
+        description: "وسم صورة المحرك dev-slim"
+        default: "ghcr.io/epicgames/unreal-engine:dev-slim-5.6.1"
+        required: true
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    container:
+      image: ${{ inputs.ue_image || 'ghcr.io/epicgames/unreal-engine:dev-slim-5.6.1' }}
+      credentials:
+        username: himakoriem8-dev
+        password: ${{ secrets.GHCR_TOKEN }}
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Disk, memory, engine
+        run: |
+          df -h; free -h; nproc
+          ls /home/ue4/UnrealEngine/Engine/Build/BatchFiles/RunUAT.sh
+          cat /home/ue4/UnrealEngine/Engine/Build/Build.version || true
+          ls "$ANDROID_HOME" 2>/dev/null || echo "no ANDROID_HOME"
+          which java sdkmanager 2>/dev/null || true
+      - name: BuildCookRun Android
+        run: |
+          chown -R ue4 "$GITHUB_WORKSPACE" || true
+          runuser -u ue4 -- /home/ue4/UnrealEngine/Engine/Build/BatchFiles/RunUAT.sh \
+            BuildCookRun \
+            -project="$GITHUB_WORKSPACE/StarCareerMatch3D/StarCareerMatch3D.uproject" \
+            -platform=Android -clientconfig=Development \
+            -build -cook -stage -pak -archive \
+            -archivedirectory="$GITHUB_WORKSPACE/out" \
+            -noP4 -unattended -utf8output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ue-android-output
+          path: out/**
+          if-no-files-found: ignore
+          retention-days: 7
