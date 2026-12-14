@@ -101,6 +101,7 @@ jobs:
           ls -lhR out | head -40 >> build-result.txt || true
           tail -n 50 buildcookrun-tail.log >> build-result.txt || true
           cat build-result.txt
+          { echo '## build-result'; echo '```'; cat build-result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           grep -q "docker exit: 0" build-result.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -117,8 +118,9 @@ jobs:
         run: |
           git config user.name "build-bot"
           git config user.email "build@localhost"
-          git checkout -B build-status
-          cp build-result.txt STATUS.md 2>/dev/null || echo "no result file" > STATUS.md
+          rm -rf /tmp/statusrepo && mkdir /tmp/statusrepo && cd /tmp/statusrepo
+          git init -q -b build-status
+          cp "$GITHUB_WORKSPACE/build-result.txt" STATUS.md 2>/dev/null || echo "no result file" > STATUS.md
           git add STATUS.md
-          git commit -m "android inject build status run ${{ github.run_id }}" || true
-          git push -f origin build-status || true
+          git commit -qm "android inject build status run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build-status
