@@ -1,15 +1,17 @@
 name: UE Android via dev-slim injection
-# dev-slim contains full Runtime source + AndroidTargetPlatform editor modules;
-# only InstalledPlatforms ini entries + Binaries/Android prebuilt libs are
-# missing. We add the ini entries and compile the Android game target from
-# the in-image source. Host job (not container job) so we can free runner
-# disk first and mount cache volumes into the container.
+# v2 (2026-12-14): previous runs failed in ~2min inside the build step,
+# before any compilation, and status publishing was broken so the cause
+# was invisible. This version: phase markers, ::error:: annotations with
+# log tails (visible via public API), path discovery instead of guessed
+# preflight paths, cumulative Intermediate cache across runs, and status
+# publishing via git plumbing (no branch checkout with root-owned files).
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - '.github/workflows/android-inject.yml'
+      - 'tools/patch_ini.py'
 permissions:
   contents: write
 jobs:
@@ -28,8 +30,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ue-cache
-          key: ue-android-intermediate-v1-${{ github.run_id }}
+          key: ue-android-intermediate-v2-${{ github.run_id }}
           restore-keys: |
+            ue-android-intermediate-v2-
             ue-android-intermediate-v1-
       - name: Pull dev-slim image
         env:
@@ -46,84 +49,38 @@ jobs:
             -v "$GITHUB_WORKSPACE:/workspace" \
             -v "$GITHUB_WORKSPACE/.ue-cache/engine-android-intermediate:/home/ue4/UnrealEngine/Engine/Intermediate/Build/Android" \
             -v "$GITHUB_WORKSPACE/.ue-cache/project-intermediate:/workspace/StarCareerMatch3D/Intermediate" \
-            ghcr.io/epicgames/unreal-engine:dev-slim-5.6.1 bash -lc '
-          set -x
-          UE=/home/ue4/UnrealEngine
-          df -h /; free -h; nproc
-          echo "== preflight checks =="
-          test -f $UE/Engine/Binaries/Linux/Android/libUnrealEditor-AndroidTargetPlatform.so || exit 11
-          test -d $UE/Engine/Build/Android/Java || exit 12
-          test -d $UE/Engine/Source/Runtime || exit 13
-          ls $UE/Engine/Binaries/DotNET/AutomationScripts/ | grep -i android || echo "WARN no Android.Automation.dll listed"
-          ls $UE/Engine/Binaries/ThirdParty/ | head -20
-          echo "== patch InstalledPlatforms ini =="
-          INI=$UE/Engine/Config/BaseEngine.ini
-          grep -q "PlatformName=\"Android\"" $INI || python3 /workspace/tools/patch_ini.py $INI
-          grep -A5 "\[InstalledPlatforms\]" $INI
-          grep -A2 -B2 Android $INI | head -20
-          echo "== JDK21 + Android SDK (UE 5.6.1 pinned) =="
-          apt-get update -qq && apt-get install -y -qq wget unzip > /dev/null
-          wget -q https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse -O /tmp/jdk.tar.gz
-          mkdir -p /opt/jdk21 && tar xzf /tmp/jdk.tar.gz -C /opt/jdk21 --strip-components=1
-          export JAVA_HOME=/opt/jdk21 PATH=/opt/jdk21/bin:$PATH
-          java -version
-          mkdir -p /opt/android-sdk/cmdline-tools
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip
-          unzip -q /tmp/cmdtools.zip -d /opt/android-sdk/cmdline-tools
-          mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest
-          yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-sdk --licenses > /dev/null || true
-          /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-sdk \
-            "platform-tools" "platforms;android-35" "build-tools;35.0.1" "cmake;3.22.1" "ndk;27.2.12479018"
-          ls /opt/android-sdk/ndk/27.2.12479018 || exit 14
-          df -h /
-          chown -R ue4 /workspace /opt/android-sdk /opt/jdk21 || true
-          echo "== BuildCookRun =="
-          runuser -u ue4 -- env JAVA_HOME=/opt/jdk21 ANDROID_HOME=/opt/android-sdk \
-            ANDROID_SDK_ROOT=/opt/android-sdk NDKROOT=/opt/android-sdk/ndk/27.2.12479018 \
-            NDK_ROOT=/opt/android-sdk/ndk/27.2.12479018 \
-            PATH=/opt/jdk21/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-            $UE/Engine/Build/BatchFiles/RunUAT.sh BuildCookRun \
-            -project=/workspace/StarCareerMatch3D/StarCareerMatch3D.uproject \
-            -platform=Android -cookflavor=ASTC -clientconfig=Development \
-            -build -cook -stage -pak -archive -archivedirectory=/workspace/out \
-            -nodebuginfo -noP4 -unattended -utf8output \
-            2>&1 | tee /workspace/buildcookrun.log
-          code=${PIPESTATUS[0]}
-          tail -n 300 /workspace/buildcookrun.log > /workspace/buildcookrun-tail.log || true
-          df -h /
-          du -sh /workspace/.ue-cache 2>/dev/null || true
-          exit $code
-          '
-          echo "docker exit: $?" | tee build-result.txt
-          ls -lhR out | head -40 >> build-result.txt || true
-          tail -n 50 buildcookrun-tail.log >> build-result.txt || true
+            ghcr.io/epicgames/unreal-engine:dev-slim-5.6.1 bash /workspace/tools/build_android_inject.sh \
+            > docker-build.log 2>&1
+          code=$?
+          echo "docker exit: $code" | tee build-result.txt
+          tail -n 80 docker-build.log >> build-result.txt
+          ls -lhR out 2>/dev/null | head -40 >> build-result.txt
+          du -sh .ue-cache 2>/dev/null >> build-result.txt || true
           cat build-result.txt
-          tail -n 40 build-result.txt | while IFS= read -r line; do echo "::error::LOG $line"; done
           { echo '## build-result'; echo '```'; cat build-result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          grep -q "docker exit: 0" build-result.txt
+          if [ "$code" -ne 0 ]; then
+            grep -E '^(PHASE|ERROR|FATAL)' docker-build.log | tail -5 | while IFS= read -r l; do echo "::error::$l"; done
+            tail -n 12 docker-build.log | while IFS= read -r l; do echo "::error::$l"; done
+          fi
+          exit $code
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ue-android-output
           path: |
             out/**
-            buildcookrun-tail.log
+            docker-build.log
             build-result.txt
           if-no-files-found: ignore
           retention-days: 14
-      - name: Commit status to build-status branch
+      - name: Publish status to build-status branch (plumbing)
         if: always()
         run: |
           set -x
-          ls -la "$GITHUB_WORKSPACE" | head -20
-          cp "$GITHUB_WORKSPACE/build-result.txt" /tmp/STATUS.md || echo "no result file" > /tmp/STATUS.md
-          sudo chown -R "$(id -un)" "$GITHUB_WORKSPACE/.git" || true
-          git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
+          cp build-result.txt /tmp/STATUS.md 2>/dev/null || echo "no result file run ${{ github.run_id }}" > /tmp/STATUS.md
           git config user.name "build-bot"
           git config user.email "build@localhost"
-          git fetch origin build-status || true
-          git checkout -B build-status origin/build-status 2>/dev/null || git checkout -B build-status
-          cp /tmp/STATUS.md STATUS.md
-          git add STATUS.md
-          git commit -m "android inject build status run ${{ github.run_id }}" || true
-          git push -f origin build-status
+          BLOB=$(git hash-object -w /tmp/STATUS.md)
+          TREE=$(printf '100644 blob %s\tSTATUS.md\n' "$BLOB" | git mktree)
+          COMMIT=$(git commit-tree "$TREE" -m "android inject status run ${{ github.run_id }}")
+          git push -f origin "$COMMIT:refs/heads/build-status"

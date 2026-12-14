@@ -1,0 +1,61 @@
+#!/bin/bash
+# Runs inside dev-slim-5.6.1 as root. Phase markers + explicit errors so
+# failures are diagnosable from annotations/status without log downloads.
+UE=/home/ue4/UnrealEngine
+phase() { echo "PHASE: $1"; }
+fail() { echo "ERROR: $1"; exit "${2:-1}"; }
+
+phase "preflight-discovery"
+df -h /; free -h; nproc
+[ -d "$UE/Engine/Source/Runtime" ] || fail "Runtime source missing" 13
+[ -d "$UE/Engine/Build/Android/Java" ] || fail "Engine/Build/Android/Java missing" 12
+SO=$(find "$UE/Engine/Binaries" -name '*AndroidTargetPlatform*.so' 2>/dev/null | head -1)
+[ -n "$SO" ] || fail "AndroidTargetPlatform .so not found under Engine/Binaries" 11
+echo "AndroidTargetPlatform so: $SO"
+REL_SO=${SO#$UE/}
+ls "$UE/Engine/Binaries/DotNET/AutomationScripts/" 2>/dev/null | grep -i android \
+  || echo "WARN: no Android automation dll listed"
+ls "$UE/Engine/Platforms" 2>/dev/null || echo "WARN: no Engine/Platforms dir"
+ls "$UE/Engine/Binaries/ThirdParty" | head -20
+
+phase "patch-installed-platforms"
+INI=$UE/Engine/Config/BaseEngine.ini
+grep -q 'PlatformName="Android"' "$INI" || python3 /workspace/tools/patch_ini.py "$INI" "$REL_SO" \
+  || fail "patch_ini.py failed" 15
+grep -A6 '\[InstalledPlatforms\]' "$INI" || fail "InstalledPlatforms section not found after patch" 16
+
+phase "install-jdk21-sdk-ndk"
+set -e
+apt-get update -qq
+apt-get install -y -qq wget unzip > /dev/null
+wget -q https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse -O /tmp/jdk.tar.gz
+mkdir -p /opt/jdk21 && tar xzf /tmp/jdk.tar.gz -C /opt/jdk21 --strip-components=1
+export JAVA_HOME=/opt/jdk21 PATH=/opt/jdk21/bin:$PATH
+java -version
+mkdir -p /opt/android-sdk/cmdline-tools
+wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip
+unzip -q /tmp/cmdtools.zip -d /opt/android-sdk/cmdline-tools
+mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest
+yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-sdk --licenses > /dev/null || true
+/opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-sdk \
+  "platform-tools" "platforms;android-35" "build-tools;35.0.1" "cmake;3.22.1" "ndk;27.2.12479018"
+set +e
+[ -d /opt/android-sdk/ndk/27.2.12479018 ] || fail "NDK 27.2.12479018 missing after sdkmanager" 14
+df -h /
+
+phase "buildcookrun-android"
+chown -R ue4 /workspace /opt/android-sdk /opt/jdk21 || true
+runuser -u ue4 -- env JAVA_HOME=/opt/jdk21 ANDROID_HOME=/opt/android-sdk \
+  ANDROID_SDK_ROOT=/opt/android-sdk NDKROOT=/opt/android-sdk/ndk/27.2.12479018 \
+  NDK_ROOT=/opt/android-sdk/ndk/27.2.12479018 \
+  PATH=/opt/jdk21/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+  "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun \
+  -project=/workspace/StarCareerMatch3D/StarCareerMatch3D.uproject \
+  -platform=Android -cookflavor=ASTC -clientconfig=Development \
+  -build -cook -stage -pak -archive -archivedirectory=/workspace/out \
+  -nodebuginfo -noP4 -unattended -utf8output
+code=$?
+echo "PHASE: buildcookrun-exit-$code"
+df -h /
+du -sh /workspace/.ue-cache 2>/dev/null || true
+exit $code
