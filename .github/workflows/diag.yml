@@ -1,0 +1,101 @@
+name: UE Diagnostic (one-shot inventory)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/diag.yml'
+permissions:
+  contents: write
+jobs:
+  layers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Disk and cleanup potential
+        run: |
+          {
+            echo "== df =="; df -h
+            echo "== big preinstalled dirs =="
+            sudo du -sh /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache /usr/local/share/boost /usr/share/swift 2>/dev/null || true
+            echo "== free =="; free -h; nproc
+          } | tee diag-layers.txt
+      - name: Layer sizes dev-slim vs dev
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: |
+          set +e
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u himakoriem8-dev --password-stdin
+          for tag in dev-slim-5.6.1 dev-5.6.1; do
+            echo "== $tag ==" >> diag-layers.txt
+            docker manifest inspect "ghcr.io/epicgames/unreal-engine:$tag" > /tmp/manifest.json 2>>diag-layers.txt
+            python3 - <<'PY' >> diag-layers.txt
+          import json
+          try:
+              m=json.load(open('/tmp/manifest.json'))
+              layers=m.get('layers',[])
+              total=0
+              for i,l in enumerate(layers):
+                  total+=l.get('size',0)
+                  print(i, round(l.get('size',0)/1e9,2),'GB', l.get('digest','')[:19])
+              print('TOTAL compressed GB', round(total/1e9,2), 'layers', len(layers))
+          except Exception as e:
+              print('manifest parse error', e)
+          PY
+          done
+          cat diag-layers.txt
+      - name: Commit results
+        run: |
+          git config user.name "diag-bot"
+          git config user.email "diag@localhost"
+          git checkout -B diag-results
+          cp diag-layers.txt diag-layers-result.txt
+          git add diag-layers-result.txt
+          git commit -m "diag layers result" || true
+          git push -f origin diag-results
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: ghcr.io/epicgames/unreal-engine:dev-slim-5.6.1
+      credentials:
+        username: himakoriem8-dev
+        password: ${{ secrets.GHCR_TOKEN }}
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory Android support in dev-slim
+        run: |
+          set +e
+          UE=/home/ue4/UnrealEngine
+          {
+            echo "== df =="; df -h
+            echo "== Build.version =="; cat $UE/Engine/Build/Build.version
+            echo "== Engine top dirs du =="; du -sh $UE/Engine/* 2>/dev/null | sort -h | tail -30
+            echo "== Platforms =="; ls -la $UE/Engine/Platforms/ 2>&1
+            echo "== Platforms/Android tree =="; find $UE/Engine/Platforms/Android -maxdepth 3 2>&1 | head -50
+            echo "== Binaries dirs =="; ls $UE/Engine/Binaries/ 2>&1
+            echo "== Binaries/Linux Android libs =="; ls $UE/Engine/Binaries/Linux/ 2>/dev/null | grep -i android | head -30
+            echo "== Binaries/Linux count/size =="; ls $UE/Engine/Binaries/Linux/ | wc -l; du -sh $UE/Engine/Binaries/Linux
+            echo "== InstalledPlatforms ini =="; grep -A30 "InstalledPlatforms" $UE/Engine/Config/BaseEngine.ini | head -40
+            echo "== Source Runtime cpp count =="; find $UE/Engine/Source/Runtime -name "*.cpp" 2>/dev/null | wc -l
+            echo "== Source Android dirs =="; find $UE/Engine/Source -maxdepth 4 -iname "*android*" 2>/dev/null | head -40
+            echo "== Plugins Android =="; find $UE/Engine/Plugins -maxdepth 3 -iname "*android*" 2>/dev/null | head -40
+            echo "== Build/Android =="; ls $UE/Engine/Build/Android 2>&1 | head -20
+            echo "== Intermediate =="; du -sh $UE/Engine/Intermediate 2>/dev/null; ls $UE/Engine/Intermediate 2>/dev/null | head
+            echo "== Shader formats / TargetPlatform modules =="; find $UE/Engine/Binaries/Linux -iname "*TargetPlatform*" 2>/dev/null | head -30
+          } > diag-inventory.txt 2>&1
+          cat diag-inventory.txt
+      - name: Commit results
+        run: |
+          apt-get update -qq && apt-get install -y -qq git > /dev/null 2>&1 || true
+          git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
+          git config user.name "diag-bot"
+          git config user.email "diag@localhost"
+          git fetch origin diag-results || true
+          git checkout -B diag-results origin/diag-results 2>/dev/null || git checkout -B diag-results
+          cp diag-inventory.txt diag-inventory-result.txt
+          git add diag-inventory-result.txt
+          git commit -m "diag inventory result" || true
+          git push -f origin diag-results

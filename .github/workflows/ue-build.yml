@@ -6,8 +6,6 @@ on:
         description: "UE dev-slim image tag"
         default: "ghcr.io/epicgames/unreal-engine:dev-5.6.1"
         required: true
-  push:
-    branches: [main]
 jobs:
   build:
     runs-on: ubuntu-latest
