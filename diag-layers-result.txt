@@ -1,0 +1,88 @@
+== df ==
+Filesystem       Size  Used Avail Use% Mounted on
+/dev/root        145G   58G   87G  40% /
+tmpfs            7.9G     0  7.9G   0% /dev/shm
+tmpfs            3.2G  1.1M  3.2G   1% /run
+efivarfs         128M   32K  128M   1% /sys/firmware/efi/efivars
+none             1.0M     0  1.0M   0% /run/credentials/systemd-journald.service
+none             1.0M     0  1.0M   0% /run/credentials/systemd-resolved.service
+/dev/nvme0n1p13  989M   84M  838M  10% /boot
+/dev/nvme0n1p15  105M  6.3M   99M   7% /boot/efi
+none             1.0M     0  1.0M   0% /run/credentials/systemd-networkd.service
+tmpfs            1.6G  8.0K  1.6G   1% /run/user/1001
+none             1.0M     0  1.0M   0% /run/credentials/getty@tty1.service
+none             1.0M     0  1.0M   0% /run/credentials/serial-getty@ttyS0.service
+== big preinstalled dirs ==
+6.3G	/usr/share/dotnet
+12G	/usr/local/lib/android
+5.5G	/opt/hostedtoolcache
+3.6G	/usr/share/swift
+== free ==
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       1.0Gi        12Gi        44Mi       2.0Gi        14Gi
+Swap:          3.0Gi          0B       3.0Gi
+4
+== dev-slim-5.6.1 ==
+0 0.03 GB sha256:1bc677758ad7
+1 0.01 GB sha256:004619d77196
+2 0.0 GB sha256:cf44605dc541
+3 0.0 GB sha256:df6e1db9485a
+4 0.13 GB sha256:0304682b62bc
+5 0.0 GB sha256:f9f325c4255e
+6 0.02 GB sha256:5ace3e86e312
+7 0.15 GB sha256:97bab70f416a
+8 0.04 GB sha256:fdde704a6e00
+9 0.0 GB sha256:c55fbd5c7726
+10 0.0 GB sha256:4e24cd6d3b72
+11 0.01 GB sha256:1b0ae9fde5b7
+12 0.01 GB sha256:1dae31932b54
+13 0.0 GB sha256:f9170e47a68e
+14 0.09 GB sha256:5dfa8412b102
+15 4.42 GB sha256:2952b911bacf
+16 0.57 GB sha256:49cf9b5fa180
+17 1.51 GB sha256:fbd3bdcac89b
+18 0.75 GB sha256:c46cc73dd49b
+19 10.97 GB sha256:6fc556d24135
+20 0.68 GB sha256:2b2c4e83ac96
+21 1.24 GB sha256:7879b72452f9
+22 0.0 GB sha256:5d27f6143806
+23 0.0 GB sha256:4f4fb700ef54
+24 0.0 GB sha256:5ff9555b9951
+25 0.0 GB sha256:4f4fb700ef54
+26 0.0 GB sha256:20420b544ec8
+27 0.0 GB sha256:706812f6aee9
+28 0.0 GB sha256:96240c58ba4f
+TOTAL compressed GB 20.64 layers 29
+== dev-5.6.1 ==
+0 0.03 GB sha256:1bc677758ad7
+1 0.01 GB sha256:004619d77196
+2 0.0 GB sha256:cf44605dc541
+3 0.0 GB sha256:df6e1db9485a
+4 0.13 GB sha256:0304682b62bc
+5 0.0 GB sha256:f9f325c4255e
+6 0.02 GB sha256:5ace3e86e312
+7 0.15 GB sha256:97bab70f416a
+8 0.04 GB sha256:fdde704a6e00
+9 0.0 GB sha256:c55fbd5c7726
+10 0.0 GB sha256:4e24cd6d3b72
+11 0.01 GB sha256:1b0ae9fde5b7
+12 0.01 GB sha256:1dae31932b54
+13 0.0 GB sha256:f9170e47a68e
+14 0.09 GB sha256:5dfa8412b102
+15 4.42 GB sha256:2952b911bacf
+16 0.57 GB sha256:49cf9b5fa180
+17 1.51 GB sha256:fbd3bdcac89b
+18 0.75 GB sha256:c46cc73dd49b
+19 10.97 GB sha256:6fc556d24135
+20 0.68 GB sha256:2b2c4e83ac96
+21 1.24 GB sha256:7879b72452f9
+22 6.8 GB sha256:49ae968f1996
+23 1.15 GB sha256:4a5c7005149a
+24 0.0 GB sha256:4e4f6f717838
+25 0.0 GB sha256:4f4fb700ef54
+26 0.0 GB sha256:ff45bbb6890c
+27 0.0 GB sha256:4f4fb700ef54
+28 0.0 GB sha256:337bbb7db7b9
+29 0.0 GB sha256:7d6aef2d5e51
+30 0.0 GB sha256:083dec34c039
+TOTAL compressed GB 28.59 layers 31
