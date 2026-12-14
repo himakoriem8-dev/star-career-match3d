@@ -113,13 +113,16 @@ jobs:
       - name: Commit status to build-status branch
         if: always()
         run: |
-          sudo chown -R "$USER" "$GITHUB_WORKSPACE" || true
+          set -x
+          ls -la "$GITHUB_WORKSPACE" | head -20
+          cp "$GITHUB_WORKSPACE/build-result.txt" /tmp/STATUS.md || echo "no result file" > /tmp/STATUS.md
+          sudo chown -R "$(id -un)" "$GITHUB_WORKSPACE/.git" || true
           git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
           git config user.name "build-bot"
           git config user.email "build@localhost"
           git fetch origin build-status || true
           git checkout -B build-status origin/build-status 2>/dev/null || git checkout -B build-status
-          cp build-result.txt STATUS.md 2>/dev/null || echo "no result file" > STATUS.md
+          cp /tmp/STATUS.md STATUS.md
           git add STATUS.md
           git commit -m "android inject build status run ${{ github.run_id }}" || true
           git push -f origin build-status
