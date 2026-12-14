@@ -1,0 +1,113 @@
+#!/bin/bash
+# Root-cause injection: restore EVERY Engine/Source/ThirdParty directory
+# missing from the dev-slim image, not just Android-conditioned ones.
+# Run history proved stripped modules surface one per build round
+# (GoogleGameSDK -> libGPUCounters -> UElibJPG, a generic module), so
+# the inventory is now mechanical: enumerate all directories in the
+# public source tree, diff against the image, restore only the topmost
+# missing subtrees (plus root-level files) at build time via a blobless
+# sparse checkout. Nothing is committed to this repo (Epic EULA).
+# Android-only dirs outside ThirdParty keep their sentinel checks.
+# NOTE version skew: image is dev-slim-5.6.1, public source ref is 5.9;
+# dirs that only exist in 5.9 get restored too (harmless: unreferenced
+# module definitions are not compiled), and the image version is
+# printed so any incompatibility is visible in the log.
+set -u
+UE="${UE:-/home/ue4/UnrealEngine}"
+TP="$UE/Engine/Source/ThirdParty"
+REF="${UE_REF:-5.9}"
+REPO_URL="${UE_REPO_URL:-https://github.com/UnrealEngine/UnrealEngine.git}"
+echo "PHASE: inject-all-thirdparty"
+echo "engine version in image:"
+cat "$UE/Engine/Build/Build.version" 2>/dev/null || echo "  (no Build.version)"
+echo "restore ref: $REF"
+
+EXTRA_PATHS="
+Source/Runtime/Android:Source/Runtime/Android/AudioMixerAndroid/AudioMixerAndroid.Build.cs
+Source/Runtime/Advertising/Android:Source/Runtime/Advertising/Android/AndroidAdvertising/AndroidAdvertising.Build.cs
+Source/Runtime/AudioCaptureImplementations/Android:Source/Runtime/AudioCaptureImplementations/Android/AudioCaptureAndroid/AudioCaptureAndroid.Build.cs
+Source/Developer/Android:Source/Developer/Android/AndroidTargetPlatform/AndroidTargetPlatform.Build.cs
+Source/Programs/AutomationTool/Android:Source/Programs/AutomationTool/Android/AndroidPlatform.Automation.cs
+Build/Android:Build/Android/Java/custom_rules.xml
+"
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+git clone --quiet --depth 1 --branch "$REF" --filter=blob:none --sparse \
+  "$REPO_URL" "$TMP/ue" || { echo "ERROR: sparse clone failed"; exit 22; }
+
+# Pre-check: diff source ThirdParty tree against the image.
+# Topmost missing dirs only (a missing parent covers its children).
+git -C "$TMP/ue" ls-tree -r -d --name-only HEAD -- Engine/Source/ThirdParty \
+  > "$TMP/src-dirs.txt" || { echo "ERROR: ls-tree failed"; exit 23; }
+missing=""
+present=0; total=0
+while IFS= read -r d; do
+  total=$((total+1))
+  if [ -d "$UE/$d" ]; then present=$((present+1)); continue; fi
+  case " $missing " in *" ${d%/*} "*) continue;; esac  # parent already queued
+  # skip if any queued ancestor covers this dir
+  covered=0
+  for q in $missing; do case "$d" in "$q"/*) covered=1;; esac; done
+  [ "$covered" = 1 ] && continue
+  missing="$missing $d"
+done < "$TMP/src-dirs.txt"
+# Root-level files under ThirdParty
+git -C "$TMP/ue" ls-tree HEAD -- Engine/Source/ThirdParty/ \
+  | awk '$2=="blob"{print $4}' > "$TMP/src-root.txt"
+root_files=""
+while IFS= read -r f; do
+  [ -f "$UE/$f" ] || root_files="$root_files $f"
+done < "$TMP/src-root.txt"
+
+for entry in $EXTRA_PATHS; do
+  dir="${entry%%:*}"; sentinel="${entry#*:}"
+  if [ -f "$UE/Engine/$sentinel" ]; then echo "path $dir: PRESENT"
+  else echo "path $dir: MISSING"; missing="$missing Engine/$dir"; fi
+done
+
+echo "thirdparty dirs in source: $total, present in image: $present"
+echo "missing subtrees to restore:$missing"
+echo "missing root files:$root_files"
+if [ -z "$missing" ] && [ -z "$root_files" ]; then
+  echo "nothing missing, no injection needed"
+  echo "PHASE: inject-all-thirdparty-done"; exit 0
+fi
+
+# Non-cone patterns so only missing subtrees' blobs download, not the
+# whole 1.5GB ThirdParty tree.
+patterns=""
+for p in $missing; do patterns="$patterns /$p/"; done
+for f in $root_files; do patterns="$patterns /$f"; done
+# shellcheck disable=SC2086
+git -C "$TMP/ue" sparse-checkout set --no-cone $patterns \
+  || { echo "ERROR: sparse-checkout failed"; exit 24; }
+for p in $missing; do
+  if [ ! -d "$TMP/ue/$p" ]; then
+    echo "WARN: $p absent from source ref too, skipping"; continue
+  fi
+  mkdir -p "$UE/$p"
+  cp -a "$TMP/ue/$p/." "$UE/$p/" || { echo "ERROR: copy $p failed"; exit 25; }
+  echo "restored $p ($(du -sh "$UE/$p" | cut -f1))"
+done
+for f in $root_files; do
+  cp -a "$TMP/ue/$f" "$UE/$f" || { echo "ERROR: copy $f failed"; exit 25; }
+  echo "restored $f"
+done
+echo "thirdparty size in image now: $(du -sh "$TP" | cut -f1)"
+
+# Post-check: every source dir must now exist in the image.
+fail=0
+while IFS= read -r d; do
+  [ -d "$UE/$d" ] || { echo "post STILL MISSING: $d"; fail=1; }
+done < "$TMP/src-dirs.txt"
+for entry in $EXTRA_PATHS; do
+  dir="${entry%%:*}"; sentinel="${entry#*:}"
+  if [ -f "$UE/Engine/$sentinel" ]; then echo "post $dir: PRESENT"
+  elif git -C "$TMP/ue" cat-file -e "HEAD:Engine/$sentinel" 2>/dev/null; then
+    echo "post STILL MISSING: $dir"; fail=1
+  else echo "post $dir: absent from source ref too (warn)"; fi
+done
+[ "$fail" = 0 ] || { echo "ERROR: injection incomplete"; exit 26; }
+echo "post-check: all source ThirdParty dirs present"
+echo "PHASE: inject-all-thirdparty-done"

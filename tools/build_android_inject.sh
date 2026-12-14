@@ -44,9 +44,9 @@ set +e
 [ -d /opt/android-sdk/ndk/27.2.12479018 ] || fail "NDK 27.2.12479018 missing after sdkmanager" 14
 df -h /
 
-phase "inject-android-thirdparty"
-UE="$UE" bash /workspace/tools/inject_android_thirdparty.sh \
-  || fail "inject_android_thirdparty.sh failed" 18
+phase "inject-all-thirdparty"
+UE="$UE" bash /workspace/tools/inject_all_thirdparty.sh \
+  || fail "inject_all_thirdparty.sh failed" 18
 [ -d "$UE/Engine/Build/Android/Java" ] || fail "Engine/Build/Android/Java still missing after injection" 12
 
 phase "buildcookrun-android"
