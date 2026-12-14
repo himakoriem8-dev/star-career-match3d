@@ -8,7 +8,7 @@ fail() { echo "ERROR: $1"; exit "${2:-1}"; }
 phase "preflight-discovery"
 df -h /; free -h; nproc
 [ -d "$UE/Engine/Source/Runtime" ] || fail "Runtime source missing" 13
-[ -d "$UE/Engine/Build/Android/Java" ] || fail "Engine/Build/Android/Java missing" 12
+[ -d "$UE/Engine/Build/Android/Java" ] || echo "WARN: Engine/Build/Android/Java missing pre-injection (expanded injection restores it)"
 SO=$(find "$UE/Engine/Binaries" -name '*AndroidTargetPlatform*.so' 2>/dev/null | head -1)
 [ -n "$SO" ] || fail "AndroidTargetPlatform .so not found under Engine/Binaries" 11
 echo "AndroidTargetPlatform so: $SO"
@@ -28,7 +28,7 @@ grep -A6 '\[InstalledPlatforms\]' "$INI" || fail "InstalledPlatforms section not
 phase "install-jdk21-sdk-ndk"
 set -e
 apt-get update -qq
-apt-get install -y -qq wget unzip curl > /dev/null
+apt-get install -y -qq wget unzip curl git > /dev/null
 wget -q https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse -O /tmp/jdk.tar.gz
 mkdir -p /opt/jdk21 && tar xzf /tmp/jdk.tar.gz -C /opt/jdk21 --strip-components=1
 export JAVA_HOME=/opt/jdk21 PATH=/opt/jdk21/bin:$PATH
@@ -44,9 +44,10 @@ set +e
 [ -d /opt/android-sdk/ndk/27.2.12479018 ] || fail "NDK 27.2.12479018 missing after sdkmanager" 14
 df -h /
 
-phase "inject-googlegamesdk"
-UE="$UE" bash /workspace/tools/inject_googlegamesdk.sh \
-  || fail "inject_googlegamesdk.sh failed" 17
+phase "inject-android-thirdparty"
+UE="$UE" bash /workspace/tools/inject_android_thirdparty.sh \
+  || fail "inject_android_thirdparty.sh failed" 18
+[ -d "$UE/Engine/Build/Android/Java" ] || fail "Engine/Build/Android/Java still missing after injection" 12
 
 phase "buildcookrun-android"
 chown -R ue4 /workspace /opt/android-sdk /opt/jdk21 || true
