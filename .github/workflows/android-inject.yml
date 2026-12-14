@@ -98,6 +98,7 @@ jobs:
           ls -lhR out | head -40 >> build-result.txt || true
           tail -n 50 buildcookrun-tail.log >> build-result.txt || true
           cat build-result.txt
+          tail -n 40 build-result.txt | while IFS= read -r line; do echo "::error::LOG $line"; done
           { echo '## build-result'; echo '```'; cat build-result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           grep -q "docker exit: 0" build-result.txt
       - uses: actions/upload-artifact@v4
