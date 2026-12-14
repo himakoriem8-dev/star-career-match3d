@@ -4,7 +4,7 @@ on:
     inputs:
       ue_image:
         description: "UE dev-slim image tag"
-        default: "ghcr.io/epicgames/unreal-engine:dev-slim-5.6.1"
+        default: "ghcr.io/epicgames/unreal-engine:dev-5.6.1"
         required: true
   push:
     branches: [main]
@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     container:
-      image: ${{ inputs.ue_image || 'ghcr.io/epicgames/unreal-engine:dev-slim-5.6.1' }}
+      image: ${{ inputs.ue_image || 'ghcr.io/epicgames/unreal-engine:dev-5.6.1' }}
       credentials:
         username: himakoriem8-dev
         password: ${{ secrets.GHCR_TOKEN }}
