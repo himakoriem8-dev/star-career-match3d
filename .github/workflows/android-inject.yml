@@ -59,7 +59,7 @@ jobs:
           echo "== patch InstalledPlatforms ini =="
           INI=$UE/Engine/Config/BaseEngine.ini
           if ! grep -q "PlatformName=\"Android\"" $INI; then
-            python3 - "$INI" <<'PYEOF'
+            python3 - "$INI" <<PYEOF
           import sys
           path=sys.argv[1]
           lines=open(path).read().splitlines()
