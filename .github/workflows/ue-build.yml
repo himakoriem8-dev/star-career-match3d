@@ -1,25 +1,15 @@
-# تجربة بناء Unreal على GitHub Actions المجاني — صفر تكلفة
-# السر المطلوب: GHCR_TOKEN = PAT بصلاحية read:packages فقط (حساب مرتبط بـEpic)
 name: UE Build (free experiment)
 on:
   workflow_dispatch:
     inputs:
       ue_image:
-        description: "وسم صورة المحرك dev-slim"
+        description: "UE dev-slim image tag"
         default: "ghcr.io/epicgames/unreal-engine:dev-slim-5.6.1"
         required: true
   push:
     branches: [main]
 jobs:
-  preflight:
-    runs-on: ubuntu-latest
-    steps:
-      - name: GHCR login and image manifest check
-        run: |
-          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u himakoriem8-dev --password-stdin
-          docker manifest inspect ghcr.io/epicgames/unreal-engine:dev-slim-5.6.1 > /dev/null && echo "IMAGE ACCESS OK"
   build:
-    needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 350
     container:
@@ -28,6 +18,12 @@ jobs:
         username: himakoriem8-dev
         password: ${{ secrets.GHCR_TOKEN }}
       options: --user root
+    env:
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_SDK_ROOT: /opt/android-sdk
+      NDKROOT: /opt/android-sdk/ndk/27.2.12479018
+      NDK_ROOT: /opt/android-sdk/ndk/27.2.12479018
+      JAVA_HOME: /opt/jdk17
     steps:
       - uses: actions/checkout@v4
       - name: Disk, memory, engine
@@ -35,22 +31,48 @@ jobs:
           df -h; free -h; nproc
           ls /home/ue4/UnrealEngine/Engine/Build/BatchFiles/RunUAT.sh
           cat /home/ue4/UnrealEngine/Engine/Build/Build.version || true
-          ls "$ANDROID_HOME" 2>/dev/null || echo "no ANDROID_HOME"
-          which java sdkmanager 2>/dev/null || true
-      - name: BuildCookRun Android
+      - name: Install JDK 17 and Android SDK/NDK
         run: |
-          chown -R ue4 "$GITHUB_WORKSPACE" || true
-          runuser -u ue4 -- /home/ue4/UnrealEngine/Engine/Build/BatchFiles/RunUAT.sh \
+          set -eux
+          apt-get update -qq
+          apt-get install -y -qq wget unzip > /dev/null
+          wget -q https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse -O /tmp/jdk.tar.gz
+          mkdir -p /opt/jdk17 && tar xzf /tmp/jdk.tar.gz -C /opt/jdk17 --strip-components=1
+          export JAVA_HOME=/opt/jdk17 PATH=/opt/jdk17/bin:$PATH
+          java -version
+          mkdir -p /opt/android-sdk/cmdline-tools
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip
+          unzip -q /tmp/cmdtools.zip -d /opt/android-sdk/cmdline-tools
+          mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest
+          yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-sdk --licenses > /dev/null || true
+          /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-sdk \
+            "platform-tools" "platforms;android-35" "build-tools;35.0.1" "cmake;3.22.1" "ndk;27.2.12479018"
+          ls /opt/android-sdk/ndk/27.2.12479018
+          df -h
+      - name: BuildCookRun Android
+        shell: bash
+        run: |
+          export JAVA_HOME=/opt/jdk17 PATH=/opt/jdk17/bin:$PATH
+          chown -R ue4 "$GITHUB_WORKSPACE" /opt/android-sdk /opt/jdk17 || true
+          set +e
+          runuser -u ue4 -- env JAVA_HOME=/opt/jdk17 ANDROID_HOME=/opt/android-sdk ANDROID_SDK_ROOT=/opt/android-sdk NDKROOT=/opt/android-sdk/ndk/27.2.12479018 NDK_ROOT=/opt/android-sdk/ndk/27.2.12479018 PATH=/opt/jdk17/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            /home/ue4/UnrealEngine/Engine/Build/BatchFiles/RunUAT.sh \
             BuildCookRun \
             -project="$GITHUB_WORKSPACE/StarCareerMatch3D/StarCareerMatch3D.uproject" \
             -platform=Android -clientconfig=Development \
             -build -cook -stage -pak -archive \
             -archivedirectory="$GITHUB_WORKSPACE/out" \
-            -noP4 -unattended -utf8output
+            -noP4 -unattended -utf8output 2>&1 | tee "$GITHUB_WORKSPACE/buildcookrun.log"
+          code=${PIPESTATUS[0]}
+          tail -n 300 "$GITHUB_WORKSPACE/buildcookrun.log" > "$GITHUB_WORKSPACE/buildcookrun-tail.log" || true
+          echo "BuildCookRun exit code: $code"
+          exit $code
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ue-android-output
-          path: out/**
+          path: |
+            out/**
+            buildcookrun-tail.log
           if-no-files-found: ignore
           retention-days: 7
