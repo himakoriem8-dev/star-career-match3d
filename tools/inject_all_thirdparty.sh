@@ -40,49 +40,51 @@ git clone --quiet --depth 1 --branch "$REF" --filter=blob:none --sparse \
 # Topmost missing dirs only (a missing parent covers its children).
 git -C "$TMP/ue" ls-tree -r -d --name-only HEAD -- Engine/Source/ThirdParty \
   > "$TMP/src-dirs.txt" || { echo "ERROR: ls-tree failed"; exit 23; }
-missing=""
+# Arrays, not space-joined strings: real paths contain spaces
+# (DotNetZip/BZip2 CF, Intel ISPCTexComp/ISPC Texture Compressor),
+# and word-splitting them silently broke restore in run 49345903931.
+missing=()
 present=0; total=0
 while IFS= read -r d; do
   total=$((total+1))
   if [ -d "$UE/$d" ]; then present=$((present+1)); continue; fi
-  case " $missing " in *" ${d%/*} "*) continue;; esac  # parent already queued
   # skip if any queued ancestor covers this dir
   covered=0
-  for q in $missing; do case "$d" in "$q"/*) covered=1;; esac; done
+  for q in ${missing[@]+"${missing[@]}"}; do case "$d" in "$q"/*) covered=1;; esac; done
   [ "$covered" = 1 ] && continue
-  missing="$missing $d"
+  missing+=("$d")
 done < "$TMP/src-dirs.txt"
-# Root-level files under ThirdParty
-git -C "$TMP/ue" ls-tree HEAD -- Engine/Source/ThirdParty/ \
-  | awk '$2=="blob"{print $4}' > "$TMP/src-root.txt"
-root_files=""
-while IFS= read -r f; do
-  [ -f "$UE/$f" ] || root_files="$root_files $f"
-done < "$TMP/src-root.txt"
+# Root-level files under ThirdParty (-z + tab split: names may
+# contain spaces, so field-splitting ls-tree output is unsafe)
+root_files=()
+while IFS= read -r -d '' entry; do
+  meta="${entry%%$'\t'*}"; f="${entry#*$'\t'}"
+  case "$meta" in *" blob "*) ;; *) continue;; esac
+  [ -f "$UE/$f" ] || root_files+=("$f")
+done < <(git -C "$TMP/ue" ls-tree -z HEAD -- Engine/Source/ThirdParty/)
 
 for entry in $EXTRA_PATHS; do
   dir="${entry%%:*}"; sentinel="${entry#*:}"
   if [ -f "$UE/Engine/$sentinel" ]; then echo "path $dir: PRESENT"
-  else echo "path $dir: MISSING"; missing="$missing Engine/$dir"; fi
+  else echo "path $dir: MISSING"; missing+=("Engine/$dir"); fi
 done
 
 echo "thirdparty dirs in source: $total, present in image: $present"
-echo "missing subtrees to restore:$missing"
-echo "missing root files:$root_files"
-if [ -z "$missing" ] && [ -z "$root_files" ]; then
+printf 'missing subtree: %s\n' ${missing[@]+"${missing[@]}"}
+printf 'missing root file: %s\n' ${root_files[@]+"${root_files[@]}"}
+if [ "${#missing[@]}" = 0 ] && [ "${#root_files[@]}" = 0 ]; then
   echo "nothing missing, no injection needed"
   echo "PHASE: inject-all-thirdparty-done"; exit 0
 fi
 
 # Non-cone patterns so only missing subtrees' blobs download, not the
 # whole 1.5GB ThirdParty tree.
-patterns=""
-for p in $missing; do patterns="$patterns /$p/"; done
-for f in $root_files; do patterns="$patterns /$f"; done
-# shellcheck disable=SC2086
-git -C "$TMP/ue" sparse-checkout set --no-cone $patterns \
+patterns=()
+for p in ${missing[@]+"${missing[@]}"}; do patterns+=("/$p/"); done
+for f in ${root_files[@]+"${root_files[@]}"}; do patterns+=("/$f"); done
+git -C "$TMP/ue" sparse-checkout set --no-cone "${patterns[@]}" \
   || { echo "ERROR: sparse-checkout failed"; exit 24; }
-for p in $missing; do
+for p in ${missing[@]+"${missing[@]}"}; do
   if [ ! -d "$TMP/ue/$p" ]; then
     echo "WARN: $p absent from source ref too, skipping"; continue
   fi
@@ -90,7 +92,7 @@ for p in $missing; do
   cp -a "$TMP/ue/$p/." "$UE/$p/" || { echo "ERROR: copy $p failed"; exit 25; }
   echo "restored $p ($(du -sh "$UE/$p" | cut -f1))"
 done
-for f in $root_files; do
+for f in ${root_files[@]+"${root_files[@]}"}; do
   cp -a "$TMP/ue/$f" "$UE/$f" || { echo "ERROR: copy $f failed"; exit 25; }
   echo "restored $f"
 done
