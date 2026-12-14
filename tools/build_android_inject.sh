@@ -16,6 +16,7 @@ REL_SO=${SO#$UE/}
 ls "$UE/Engine/Binaries/DotNET/AutomationScripts/" 2>/dev/null | grep -i android \
   || echo "WARN: no Android automation dll listed"
 ls "$UE/Engine/Platforms" 2>/dev/null || echo "WARN: no Engine/Platforms dir"
+ls "$UE/Engine/Platforms/Android" 2>/dev/null | head || echo "WARN: no Engine/Platforms/Android"
 ls "$UE/Engine/Binaries/ThirdParty" | head -20
 
 phase "patch-installed-platforms"
@@ -52,10 +53,16 @@ runuser -u ue4 -- env JAVA_HOME=/opt/jdk21 ANDROID_HOME=/opt/android-sdk \
   "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun \
   -project=/workspace/StarCareerMatch3D/StarCareerMatch3D.uproject \
   -platform=Android -cookflavor=ASTC -clientconfig=Development \
-  -build -cook -stage -pak -archive -archivedirectory=/workspace/out \
+  -nocompileeditor -build -cook -stage -pak -archive -archivedirectory=/workspace/out \
   -nodebuginfo -noP4 -unattended -utf8output
 code=$?
 echo "PHASE: buildcookrun-exit-$code"
+if [ "$code" -ne 0 ]; then
+  echo "ERROR-CONTEXT-BEGIN"
+  grep -iE 'error|ruleserror|exception|not found|invalid|missing' /home/ue4/Library/Logs/Unreal\ Engine/LocalBuildLogs/*.txt 2>/dev/null | head -30
+  tail -n 40 /home/ue4/Library/Logs/Unreal\ Engine/LocalBuildLogs/*.txt 2>/dev/null
+  echo "ERROR-CONTEXT-END"
+fi
 df -h /
 du -sh /workspace/.ue-cache 2>/dev/null || true
 exit $code
