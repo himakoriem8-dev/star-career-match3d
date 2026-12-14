@@ -1,0 +1,1 @@
+{"customizations":{"vscode":{"extensions":[]}},"hostRequirements":{"cpus":16,"memory":"64gb","storage":"128gb"},"image":"mcr.microsoft.com/devcontainers/base:ubuntu-24.04","name":"StarCareer UE Android build","postCreateCommand":"bash scripts/build-codespace.sh > /tmp/build-outer.log 2>&1 & echo build-started-in-background; sleep 2; tail -5 /tmp/build-outer.log"}
