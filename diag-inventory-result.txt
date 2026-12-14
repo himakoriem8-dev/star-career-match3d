@@ -1,0 +1,173 @@
+== df ==
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         145G  124G   22G  86% /
+tmpfs            64M     0   64M   0% /dev
+shm              64M     0   64M   0% /dev/shm
+/dev/root       145G  124G   22G  86% /__t
+tmpfs           3.2G  1.1M  3.2G   1% /run/docker.sock
+tmpfs           4.0K     0  4.0K   0% /proc/acpi
+== Build.version ==
+{
+    "MajorVersion": 5,
+    "MinorVersion": 6,
+    "PatchVersion": 1,
+    "Changelist": 44394996,
+    "CompatibleChangelist": 43139311,
+    "IsLicenseeVersion": 0,
+    "IsPromotedBuild": 1,
+    "BranchName": "UE5"
+}== Engine top dirs du ==
+172K	/home/ue4/UnrealEngine/Engine/Build
+872K	/home/ue4/UnrealEngine/Engine/Programs
+984K	/home/ue4/UnrealEngine/Engine/Config
+15M	/home/ue4/UnrealEngine/Engine/Shaders
+19M	/home/ue4/UnrealEngine/Engine/Documentation
+158M	/home/ue4/UnrealEngine/Engine/Platforms
+1.2G	/home/ue4/UnrealEngine/Engine/DerivedDataCache
+1.3G	/home/ue4/UnrealEngine/Engine/Content
+2.6G	/home/ue4/UnrealEngine/Engine/Source
+3.2G	/home/ue4/UnrealEngine/Engine/Extras
+3.8G	/home/ue4/UnrealEngine/Engine/Intermediate
+13G	/home/ue4/UnrealEngine/Engine/Binaries
+21G	/home/ue4/UnrealEngine/Engine/Plugins
+== Platforms ==
+total 24
+drwxr-xr-x 6 ue4 ue4 4096 Aug 20  2025 .
+drwxr-xr-x 1 ue4 ue4 4096 Aug 20  2025 ..
+drwxr-xr-x 3 ue4 ue4 4096 Aug 20  2025 Android
+drwxr-xr-x 3 ue4 ue4 4096 Aug 20  2025 IOS
+drwxr-xr-x 5 ue4 ue4 4096 Aug 20  2025 VisionOS
+drwxr-xr-x 3 ue4 ue4 4096 Aug 20  2025 Windows
+== Platforms/Android tree ==
+/home/ue4/UnrealEngine/Engine/Platforms/Android
+/home/ue4/UnrealEngine/Engine/Platforms/Android/Plugins
+/home/ue4/UnrealEngine/Engine/Platforms/Android/Plugins/RigLogic
+/home/ue4/UnrealEngine/Engine/Platforms/Android/Plugins/RigLogic/RigLogic_Android.uplugin
+/home/ue4/UnrealEngine/Engine/Platforms/Android/Plugins/RigLogic/Source
+/home/ue4/UnrealEngine/Engine/Platforms/Android/Plugins/Animation
+/home/ue4/UnrealEngine/Engine/Platforms/Android/Plugins/Animation/ACLPlugin
+== Binaries dirs ==
+DotNET
+Linux
+ThirdParty
+== Binaries/Linux Android libs ==
+Android
+== Binaries/Linux count/size ==
+1044
+5.3G	/home/ue4/UnrealEngine/Engine/Binaries/Linux
+== InstalledPlatforms ini ==
+[InstalledPlatforms]
+HasInstalledPlatformInfo=true
++InstalledPlatformConfigurations=(PlatformName="Linux", Configuration="Development", PlatformType="Editor", Architecture="x64", bCanBeDisplayed=False)
++InstalledPlatformConfigurations=(PlatformName="Linux", Configuration="DebugGame", PlatformType="Editor", Architecture="x64", bCanBeDisplayed=False)
++InstalledPlatformConfigurations=(PlatformName="Linux", Configuration="DebugGame", PlatformType="Game", Architecture="x64", RequiredFile="Engine/Binaries/Linux/UnrealGame.target", ProjectType="Any", bCanBeDisplayed=False)
++InstalledPlatformConfigurations=(PlatformName="Linux", Configuration="DebugGame", PlatformType="Client", Architecture="x64", RequiredFile="Engine/Binaries/Linux/UnrealClient.target", ProjectType="Any", bCanBeDisplayed=False)
++InstalledPlatformConfigurations=(PlatformName="Linux", Configuration="DebugGame", PlatformType="Server", Architecture="x64", RequiredFile="Engine/Binaries/Linux/UnrealServer.target", ProjectType="Any", bCanBeDisplayed=False)
++InstalledPlatformConfigurations=(PlatformName="Linux", Configuration="Development", PlatformType="Game", Architecture="x64", RequiredFile="Engine/Binaries/Linux/UnrealGame.target", ProjectType="Any", bCanBeDisplayed=False)
++InstalledPlatformConfigurations=(PlatformName="Linux", Configuration="Development", PlatformType="Client", Architecture="x64", RequiredFile="Engine/Binaries/Linux/UnrealClient.target", ProjectType="Any", bCanBeDisplayed=False)
++InstalledPlatformConfigurations=(PlatformName="Linux", Configuration="Development", PlatformType="Server", Architecture="x64", RequiredFile="Engine/Binaries/Linux/UnrealServer.target", ProjectType="Any", bCanBeDisplayed=False)
++InstalledPlatformConfigurations=(PlatformName="Linux", Configuration="Shipping", PlatformType="Game", Architecture="x64", RequiredFile="Engine/Binaries/Linux/UnrealGame-Linux-Shipping.target", ProjectType="Any", bCanBeDisplayed=False)
++InstalledPlatformConfigurations=(PlatformName="Linux", Configuration="Shipping", PlatformType="Client", Architecture="x64", RequiredFile="Engine/Binaries/Linux/UnrealClient-Linux-Shipping.target", ProjectType="Any", bCanBeDisplayed=False)
++InstalledPlatformConfigurations=(PlatformName="Linux", Configuration="Shipping", PlatformType="Server", Architecture="x64", RequiredFile="Engine/Binaries/Linux/UnrealServer-Linux-Shipping.target", ProjectType="Any", bCanBeDisplayed=False)
+== Source Runtime cpp count ==
+7015
+== Source Android dirs ==
+/home/ue4/UnrealEngine/Engine/Source/Programs/UnrealBuildTool/Platform/Android
+/home/ue4/UnrealEngine/Engine/Source/Programs/AutomationTool/Android
+/home/ue4/UnrealEngine/Engine/Source/Programs/AutomationTool/Android/AndroidFileClient.cs
+/home/ue4/UnrealEngine/Engine/Source/Programs/AutomationTool/Android/Android.Automation.csproj
+/home/ue4/UnrealEngine/Engine/Source/Programs/AutomationTool/Android/AndroidPlatform.Automation.cs
+/home/ue4/UnrealEngine/Engine/Source/Developer/LowLevelTestsRunner/LowLevelTestsAndroid_UPL.xml
+/home/ue4/UnrealEngine/Engine/Source/Developer/LowLevelTestsRunner/Android
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidZenServerPlugin
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidZenServerPlugin/AndroidZenServerPlugin.sln
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidZenServerPlugin/AndroidPortForwarder
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidDeviceDetection
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidDeviceDetection/AndroidDeviceDetection.Build.cs
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidTargetPlatform
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidTargetPlatform/AndroidTargetPlatform.Build.cs
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidPlatformEditor
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidPlatformEditor/AndroidPlatformEditor.Build.cs
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidTargetPlatformControls
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidTargetPlatformControls/AndroidTargetPlatformControls.Build.cs
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidTargetPlatformSettings
+/home/ue4/UnrealEngine/Engine/Source/Developer/Android/AndroidTargetPlatformSettings/AndroidTargetPlatformSettings.Build.cs
+/home/ue4/UnrealEngine/Engine/Source/Developer/CrashDebugHelper/Private/Android
+/home/ue4/UnrealEngine/Engine/Source/Runtime/RHI/Public/Android
+/home/ue4/UnrealEngine/Engine/Source/Runtime/RHI/Private/Android
+/home/ue4/UnrealEngine/Engine/Source/Runtime/OpenGLDrv/Public/Android
+/home/ue4/UnrealEngine/Engine/Source/Runtime/OpenGLDrv/Private/Android
+/home/ue4/UnrealEngine/Engine/Source/Runtime/VulkanRHI/Private/Android
+/home/ue4/UnrealEngine/Engine/Source/Runtime/WebBrowser/Private/Android
+/home/ue4/UnrealEngine/Engine/Source/Runtime/Launch/Public/Android
+/home/ue4/UnrealEngine/Engine/Source/Runtime/Launch/Private/Android
+/home/ue4/UnrealEngine/Engine/Source/Runtime/Online/Voice/AndroidVoiceImpl_UPL.xml
+/home/ue4/UnrealEngine/Engine/Source/Runtime/Android
+/home/ue4/UnrealEngine/Engine/Source/Runtime/Android/AndroidLocalNotification
+/home/ue4/UnrealEngine/Engine/Source/Runtime/Android/AndroidLocalNotification/AndroidLocalNotification.Build.cs
+/home/ue4/UnrealEngine/Engine/Source/Runtime/Android/AudioMixerAndroid
+/home/ue4/UnrealEngine/Engine/Source/Runtime/Android/AudioMixerAndroid/AudioMixerAndroid.Build.cs
+/home/ue4/UnrealEngine/Engine/Source/Runtime/Android/AndroidRuntimeSettings
+/home/ue4/UnrealEngine/Engine/Source/Runtime/Android/AndroidRuntimeSettings/AndroidRuntimeSettings.Build.cs
+/home/ue4/UnrealEngine/Engine/Source/Runtime/Sockets/Private/Android
+/home/ue4/UnrealEngine/Engine/Source/Runtime/InputCore/Public/Android
+== Plugins Android ==
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/AndroidBackgroundService
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/AndroidBackgroundService/AndroidBackgroundService.uplugin
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/AndroidPermission
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/AndroidPermission/AndroidPermission.uplugin
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/AndroidPermission/AndroidPermission.tps
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/AndroidDeviceProfileSelector
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/AndroidDeviceProfileSelector/AndroidDeviceProfileSelector.uplugin
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/AndroidMoviePlayer
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/AndroidMoviePlayer/AndroidMoviePlayer.uplugin
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/AndroidFileServer
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/AndroidFileServer/AndroidFileServer.uplugin
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/LocationServicesAndroidImpl
+/home/ue4/UnrealEngine/Engine/Plugins/Runtime/LocationServicesAndroidImpl/LocationServicesAndroidImpl.uplugin
+/home/ue4/UnrealEngine/Engine/Plugins/Online/Android
+/home/ue4/UnrealEngine/Engine/Plugins/Online/Android/AndroidFetchBackgroundDownload
+/home/ue4/UnrealEngine/Engine/Plugins/Media/AndroidMedia
+/home/ue4/UnrealEngine/Engine/Plugins/Media/AndroidMedia/AndroidMedia.uplugin
+/home/ue4/UnrealEngine/Engine/Plugins/Media/AndroidCamera
+/home/ue4/UnrealEngine/Engine/Plugins/Media/AndroidCamera/AndroidCamera.uplugin
+== Build/Android ==
+Java
+Prebuilt
+== Intermediate ==
+3.8G	/home/ue4/UnrealEngine/Engine/Intermediate
+Build
+ScriptModules
+UbtRuns
+== Shader formats / TargetPlatform modules ==
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/libShaderCompileWorker-TargetPlatform.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Linux/libUnrealEditor-LinuxTargetPlatform.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Linux/libUnrealInsights-LinuxTargetPlatform.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Linux/libUnrealEditor-LinuxTargetPlatformSettings.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Linux/libUnrealEditor-LinuxTargetPlatformControls.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Linux/libUnrealInsights-LinuxTargetPlatformSettings.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Linux/libUnrealInsights-LinuxTargetPlatformControls.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Linux/libUnrealPak-LinuxTargetPlatformSettings.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Linux/libUnrealPak-LinuxTargetPlatform.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Linux/libUnrealPak-LinuxTargetPlatformControls.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/libUnrealEditor-TargetPlatform.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/libUnrealMultiUserSlateServer-TargetPlatform.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/libUnrealPak-TargetPlatform.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Android/libUnrealInsights-AndroidTargetPlatform.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Android/libUnrealInsights-AndroidTargetPlatformSettings.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Android/libUnrealPak-AndroidTargetPlatform.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Android/libUnrealPak-AndroidTargetPlatformControls.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Android/libUnrealEditor-AndroidTargetPlatformControls.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Android/libUnrealEditor-AndroidTargetPlatformSettings.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Android/libUnrealEditor-AndroidTargetPlatform.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Android/libUnrealInsights-AndroidTargetPlatformControls.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/Android/libUnrealPak-AndroidTargetPlatformSettings.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/libUnrealInsights-TargetPlatform.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/libUnrealEditor-ProjectTargetPlatformEditor.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/LinuxArm64/libUnrealEditor-LinuxArm64TargetPlatformSettings.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/LinuxArm64/libUnrealInsights-LinuxArm64TargetPlatformSettings.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/LinuxArm64/libUnrealInsights-LinuxArm64TargetPlatformControls.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/LinuxArm64/libUnrealPak-LinuxArm64TargetPlatformSettings.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/LinuxArm64/libUnrealPak-LinuxArm64TargetPlatformControls.so
+/home/ue4/UnrealEngine/Engine/Binaries/Linux/LinuxArm64/libUnrealInsights-LinuxArm64TargetPlatform.so
