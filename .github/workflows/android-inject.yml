@@ -58,20 +58,7 @@ jobs:
           ls $UE/Engine/Binaries/ThirdParty/ | head -20
           echo "== patch InstalledPlatforms ini =="
           INI=$UE/Engine/Config/BaseEngine.ini
-          if ! grep -q "PlatformName=\"Android\"" $INI; then
-            python3 - "$INI" <<PYEOF
-          import sys
-          path=sys.argv[1]
-          lines=open(path).read().splitlines()
-          entries=['+InstalledPlatformConfigurations=(PlatformName="Android", Configuration="%s", PlatformType="Game", Architecture="Arm64", RequiredFile="Engine/Binaries/Linux/Android/libUnrealEditor-AndroidTargetPlatform.so", ProjectType="Any", bCanBeDisplayed=False)' % c for c in ("Development","Shipping","DebugGame")]
-          out=[]
-          for ln in lines:
-              out.append(ln)
-              if ln.strip()=="[InstalledPlatforms]":
-                  out.extend(entries)
-          open(path,"w").write("\n".join(out)+"\n")
-          PYEOF
-          fi
+          grep -q "PlatformName=\"Android\"" $INI || python3 /workspace/tools/patch_ini.py $INI
           grep -A5 "\[InstalledPlatforms\]" $INI
           grep -A2 -B2 Android $INI | head -20
           echo "== JDK21 + Android SDK (UE 5.6.1 pinned) =="
